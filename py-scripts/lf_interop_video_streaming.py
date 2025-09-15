@@ -474,10 +474,10 @@ class VideoStreamingTest(Realm):
             if (url is None) or (url == ""):
                 raise ValueError("HTTPProfile::create: url unset")
             if ftp:
-                cx_name = name + "_ftp"
+                cx_name = 'vs_' + name + "_ftp"
             else:
 
-                cx_name = name + "_http"
+                cx_name = 'vs_' + name + "_http"
 
             if interop is None:
                 if upload_name is None:
@@ -1361,7 +1361,7 @@ class VideoStreamingTest(Realm):
                                   _xaxis_categories=self.trim_data(len(realtime_dataset['timestamp'][realtime_dataset['iteration'] == iter + 1].values.tolist()),
                                                                    realtime_dataset['timestamp'][realtime_dataset['iteration'] == iter + 1].values.tolist()),
                                   _label=['Rate'],
-                                  _graph_image_name=f"line_graph{iter}"
+                                  _graph_image_name=f"vs_line_graph{iter}"
                                   )
             graph_png = graph.build_line_graph()
             logger.info("graph name {}".format(graph_png))
@@ -1448,6 +1448,34 @@ class VideoStreamingTest(Realm):
             report.move_graph_image()
             report.build_graph()
             self.add_buffer_and_wait_time_images(report=report)
+
+            if self.dowebgui and self.get_live_view:
+                script_dir = os.path.dirname(os.path.abspath(__file__))
+
+                report.set_custom_html("<h2>No of Buffers and Wait Time %</h2>")
+                report.build_custom()
+
+                for floor in range(int(self.floors)):
+                    # Construct expected image paths
+                    vs_buffer_image = os.path.join(script_dir, "heatmap_images", f"{self.test_name}_vs_buffer_{floor+1}.png")
+                    vs_wait_time_image = os.path.join(script_dir, "heatmap_images", f"{self.test_name}_vs_wait_time_{floor+1}.png")
+
+
+                    # Wait for all required images to be generated (up to timeout)
+                    timeout = 60  # seconds
+                    start_time = time.time()
+
+                    while not (os.path.exists(vs_buffer_image) and os.path.exists(vs_wait_time_image)):
+                        if time.time() - start_time > timeout:
+                            print(f"Timeout: Heatmap images for floor {floor + 1} not found within {timeout} seconds.")
+                            break
+                        time.sleep(1)
+
+                    # Generate report sections for each image if it exists
+                    for image_path in [vs_buffer_image, vs_wait_time_image,]:
+                        if os.path.exists(image_path):
+                            report.set_custom_html(f'<img src="file://{image_path}"  style="width:1200px; height:800px;"></img>')
+                            report.build_custom()
 
             # Table 1
             report.set_obj_html("Overall - Detailed Result Table", "The below tables provides detailed information for the Video Streaming test.")

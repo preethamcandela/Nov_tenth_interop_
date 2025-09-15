@@ -109,7 +109,7 @@
 
         EXAMPLE-9:
         Command Line Interface to run the test with individual configuration
-        python3 lf_interop_throughput.py --mgr 192.168.204.74 --mgr_port 8080 --upstream_port eth0 --test_duration 30s --traffic_type lf_udp --ssid NETGEAR_2G_wpa2
+        python3 lf_interop_throughput.py --mgr 192.168.204.74 --mgr_port 8080 --upstream_port eth1 --test_duration 30s --traffic_type lf_udp --ssid NETGEAR_2G_wpa2
         --passwd Password@123 --security wpa2 --do_interopability --device_list 1.15,1.400 --download 10000000 --interopability_config
 
     SCRIPT_CLASSIFICATION :  Test
@@ -2389,7 +2389,7 @@ class Throughput(Realm):
         report.write_pdf(_orientation="Landscape")
 
     # Creates a separate DataFrame for each group of devices.
-    def generate_dataframe(self, groupdevlist, typeofdevice, devusername, devssid, devmac, devchannel, devmode, devdirection, devofdownload, devobsdownload,
+    def generate_dataframe(self, groupdevlist, typeofdevice, devusername, devssid, devmac, devchannel, devmode, devdirection, devofdownload, devrtt, devobsdownload,
                            devoffupload, devobsupload, devrssi, devExpected, devlinkspeed, devpacketsize, devstatus, upload_drop, download_drop):
         """
         Creates a separate DataFrame for each group of devices.
@@ -2417,6 +2417,7 @@ class Throughput(Realm):
         statuslist = []
         avg_updrop = []
         avg_dndrop = []
+        avgrtt = []
         interop_tab_data = self.json_get('/adb/')["devices"]
         for i in range(len(typeofdevice)):
             for j in groupdevlist:
@@ -2434,6 +2435,7 @@ class Throughput(Realm):
                     obsupload.append(devobsupload[i])
                     rssi.append(devrssi[i])
                     linkspeed.append(devlinkspeed[i])
+                    avgrtt.append(devrtt[i])
                     if len(upload_drop) != 0:
                         avg_updrop.append(upload_drop[i])
                     if len(download_drop) != 0:
@@ -2460,7 +2462,7 @@ class Throughput(Realm):
                                 offupload.append(devoffupload[i])
                                 obsupload.append(devobsupload[i])
                                 rssi.append(devrssi[i])
-
+                                avgrtt.append(devrtt[i])
                                 linkspeed.append(devlinkspeed[i])
                                 if len(upload_drop) != 0:
                                     avg_updrop.append(upload_drop[i])
@@ -2488,6 +2490,7 @@ class Throughput(Realm):
                     " RSSI ": rssi,
                     " Link Speed ": linkspeed,
                     " Packet Size(Bytes) ": packetsize,
+                    " RTT ": avgrtt
                 }
 
                 if self.direction == "Bi-direction":
@@ -2523,6 +2526,8 @@ class Throughput(Realm):
                     " Observed upload rate ": obsupload,
                     " RSSI ": rssi,
                     " Link Speed ": linkspeed,
+                    " RTT ": avgrtt
+                    
                 }
                 if self.direction == "Bi-direction":
                     dataframe[" Average Rx Drop B% "] = avg_updrop
@@ -2878,7 +2883,7 @@ Copyright 2023 Candela Technologies Inc.
     required.add_argument('--upload', help='--upload traffic load per connection (upload rate)', default='2560')
     required.add_argument('--download', help='--download traffic load per connection (download rate)', default='2560')
     required.add_argument('--test_duration', help='--test_duration sets the duration of the test', default="")
-    required.add_argument('--report_timer', help='--duration to collect data', default="5s")
+    required.add_argument('--report_timer', help='--duration to collect data', default="1s")
     required.add_argument('--ap_name', help="AP Model Name", default="Test-AP")
     required.add_argument('--dowebgui', help="If true will execute script for webgui", action='store_true')
     required.add_argument('--tos', default="Best_Efforts")
